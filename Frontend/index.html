@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PC Part Picker - AI Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #4a6741 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+
+        .section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 12px;
+            border: 2px solid #e9ecef;
+        }
+
+        .section h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            width: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .results {
+            margin-top: 30px;
+            padding: 25px;
+            background: #fff;
+            border-radius: 12px;
+            border: 2px solid #e9ecef;
+        }
+
+        .results h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #6c757d;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .recommendation-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .recommendation-card h4 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .price-tag {
+            background: #28a745;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .compatibility-status {
+            display: inline-block;
+            padding: 6px 15px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .compatible {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .incompatible {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .api-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            z-index: 1000;
+        }
+
+        .api-online {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .api-offline {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: 20px;
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="api-status" id="apiStatus">
+        🔌 Connecting to API...
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1>🖥️ PC Part Picker</h1>
+            <p>AI-Powered PC Building Assistant with Compatibility Checking</p>
+        </div>
+
+        <div class="main-content">
+            <div class="section">
+                <h2>🎯 Get Recommendations</h2>
+                <form id="recommendationForm">
+                    <div class="form-group">
+                        <label for="useCase">What will you use this PC for?</label>
+                        <select id="useCase" required>
+                            <option value="">Select use case...</option>
+                            <option value="gaming">🎮 Gaming</option>
+                            <option value="productivity">💼 Productivity</option>
+                            <option value="content_creation">🎨 Content Creation</option>
+                            <option value="budget">💰 Budget Build</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="budget">Budget ($)</label>
+                        <input type="number" id="budget" placeholder="e.g., 1500" min="300" max="10000" required>
+                    </div>
+
+                    <button type="submit" class="btn">Get AI Recommendations</button>
+                </form>
+
+                <div id="recommendationLoading" class="loading">
+                    <div class="spinner"></div>
+                    <p>AI is analyzing the best parts for you...</p>
+                </div>
+
+                <div id="recommendationResults" class="results" style="display: none;">
+                    <h3>🤖 AI Recommendations</h3>
+                    <div id="recommendationContent"></div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>🔍 Search Parts</h2>
+                <form id="searchForm">
+                    <div class="form-group">
+                        <label for="searchQuery">Search for PC parts</label>
+                        <input type="text" id="searchQuery" placeholder="e.g., RTX 4080, Intel i7, 32GB RAM" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="maxResults">Max Results</label>
+                        <select id="maxResults">
+                            <option value="5">5 results</option>
+                            <option value="10" selected>10 results</option>
+                            <option value="15">15 results</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn">Search Parts</button>
+                </form>
+
+                <div id="searchLoading" class="loading">
+                    <div class="spinner"></div>
+                    <p>Searching for parts...</p>
+                </div>
+
+                <div id="searchResults" class="results" style="display: none;">
+                    <h3>🔍 Search Results</h3>
+                    <div id="searchContent"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section" style="margin: 0 30px 30px 30px;">
+            <h2>🔧 Compatibility Checker</h2>
+            <form id="compatibilityForm">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                    <div class="form-group">
+                        <label for="cpu">CPU</label>
+                        <input type="text" id="cpu" placeholder="e.g., Intel Core i7-13700K">
+                    </div>
+                    <div class="form-group">
+                        <label for="motherboard">Motherboard</label>
+                        <input type="text" id="motherboard" placeholder="e.g., ASUS ROG STRIX Z790-E">
+                    </div>
+                    <div class="form-group">
+                        <label for="ram">RAM</label>
+                        <input type="text" id="ram" placeholder="e.g., Corsair Vengeance DDR5-5600 32GB">
+                    </div>
+                    <div class="form-group">
+                        <label for="gpu">GPU</label>
+                        <input type="text" id="gpu" placeholder="e.g., RTX 4080">
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn">Check Compatibility</button>
+            </form>
+
+            <div id="compatibilityLoading" class="loading">
+                <div class="spinner"></div>
+                <p>Analyzing compatibility...</p>
+            </div>
+
+            <div id="compatibilityResults" class="results" style="display: none;">
+                <h3>🔧 Compatibility Report</h3>
+                <div id="compatibilityContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+        
+        // Check API status
+        async function checkApiStatus() {
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                
+                const statusEl = document.getElementById('apiStatus');
+                if (response.ok) {
+                    statusEl.textContent = '✅ API Online';
+                    statusEl.className = 'api-status api-online';
+                } else {
+                    throw new Error('API not healthy');
+                }
+            } catch (error) {
+                const statusEl = document.getElementById('apiStatus');
+                statusEl.textContent = '❌ API Offline';
+                statusEl.className = 'api-status api-offline';
+            }
+        }
+
+        // Get recommendations
+        document.getElementById('recommendationForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const useCase = document.getElementById('useCase').value;
+            const budget = parseInt(document.getElementById('budget').value);
+            
+            const loadingEl = document.getElementById('recommendationLoading');
+            const resultsEl = document.getElementById('recommendationResults');
+            const contentEl = document.getElementById('recommendationContent');
+            
+            loadingEl.classList.add('show');
+            resultsEl.style.display = 'none';
+            
+            try {
+                const response = await fetch(`${API_BASE}/recommend`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        use_case: useCase,
+                        budget: budget,
+                        preferences: {}
+                    })
+                });
+                
+                const data = await response.json();
+                
+                let html = '';
+                if (data.recommendations && data.recommendations.components) {
+                    html += `<div class="recommendation-card">
+                        <h4>📋 Recommended Build for ${useCase.charAt(0).toUpperCase() + useCase.slice(1)}</h4>
+                        <p><strong>Budget:</strong> $${budget}</p>
+                        <p><strong>Explanation:</strong> ${data.recommendations.explanation}</p>
+                    </div>`;
+                    
+                    Object.entries(data.recommendations.components).forEach(([type, component]) => {
+                        html += `<div class="recommendation-card">
+                            <h4>${type.toUpperCase()}: ${component.name}</h4>
+                            <p><span class="price-tag">$${component.price}</span></p>
+                            <p>Performance Score: ${component.performance}/100</p>
+                        </div>`;
+                    });
+                } else {
+                    html = '<p>No recommendations available for these criteria.</p>';
+                }
+                
+                contentEl.innerHTML = html;
+                resultsEl.style.display = 'block';
+                
+            } catch (error) {
+                contentEl.innerHTML = '<p style="color: #dc3545;">Error getting recommendations. Please try again.</p>';
+                resultsEl.style.display = 'block';
+            }
+            
+            loadingEl.classList.remove('show');
+        });
+
+        // Search parts
+        document.getElementById('searchForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const query = document.getElementById('searchQuery').value;
+            const maxResults = parseInt(document.getElementById('maxResults').value);
+            
+            const loadingEl = document.getElementById('searchLoading');
+            const resultsEl = document.getElementById('searchResults');
+            const contentEl = document.getElementById('searchContent');
+            
+            loadingEl.classList.add('show');
+            resultsEl.style.display = 'none';
+            
+            try {
+                const response = await fetch(`${API_BASE}/search`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        query: query,
+                        max_results: maxResults
+                    })
+                });
+                
+                const data = await response.json();
+                
+                let html = `<p><strong>Found ${data.results_count} results for "${query}"</strong></p>`;
+                
+                if (data.results && data.results.length > 0) {
+                    data.results.forEach(result => {
+                        html += `<div class="recommendation-card">
+                            <h4>${result.component_type.toUpperCase()}: ${result.name}</h4>
+                            <p><span class="price-tag">$${result.price}</span></p>
+                            <p>Relevance: ${Math.round(result.relevance_score * 100)}%</p>
+                        </div>`;
+                    });
+                } else {
+                    html += '<p>No parts found for your search.</p>';
+                }
+                
+                contentEl.innerHTML = html;
+                resultsEl.style.display = 'block';
+                
+            } catch (error) {
+                contentEl.innerHTML = '<p style="color: #dc3545;">Error searching parts. Please try again.</p>';
+                resultsEl.style.display = 'block';
+            }
+            
+            loadingEl.classList.remove('show');
+        });
+
+        // Check compatibility
+        document.getElementById('compatibilityForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const components = {};
+            const cpu = document.getElementById('cpu').value;
+            const motherboard = document.getElementById('motherboard').value;
+            const ram = document.getElementById('ram').value;
+            const gpu = document.getElementById('gpu').value;
+            
+            if (cpu) components.cpu = cpu;
+            if (motherboard) components.motherboard = motherboard;
+            if (ram) components.ram = ram;
+            if (gpu) components.gpu = gpu;
+            
+            if (Object.keys(components).length < 2) {
+                alert('Please enter at least 2 components to check compatibility.');
+                return;
+            }
+            
+            const loadingEl = document.getElementById('compatibilityLoading');
+            const resultsEl = document.getElementById('compatibilityResults');
+            const contentEl = document.getElementById('compatibilityContent');
+            
+            loadingEl.classList.add('show');
+            resultsEl.style.display = 'none';
+            
+            try {
+                const response = await fetch(`${API_BASE}/compatibility/check`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        components: components,
+                        use_case: 'custom'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                let html = '';
+                
+                if (data.compatibility_report) {
+                    const report = data.compatibility_report;
+                    const isCompatible = report.build_status === 'compatible';
+                    
+                    html += `<div class="recommendation-card">
+                        <h4>Build Status: <span class="compatibility-status ${isCompatible ? 'compatible' : 'incompatible'}">${report.build_status.toUpperCase()}</span></h4>
+                    </div>`;
+                    
+                    if (report.compatibility_issues && report.compatibility_issues.length > 0) {
+                        html += `<div class="recommendation-card">
+                            <h4>⚠️ Compatibility Issues</h4>`;
+                        report.compatibility_issues.forEach(issue => {
+                            const icon = issue.severity === 'error' ? '❌' : issue.severity === 'warning' ? '⚠️' : 'ℹ️';
+                            html += `<p><strong>${icon} ${issue.issue}</strong></p>
+                                     <p style="margin-left: 20px; color: #666;">💡 ${issue.suggestion}</p>`;
+                        });
+                        html += `</div>`;
+                    }
+                    
+                    if (report.power_requirements) {
+                        html += `<div class="recommendation-card">
+                            <h4>⚡ Power Requirements</h4>
+                            <p><strong>Total Power:</strong> ${report.power_requirements.total}W</p>
+                            <p><strong>Recommended PSU:</strong> ${report.recommended_psu_wattage}W</p>
+                            <p>${report.psu_explanation}</p>
+                        </div>`;
+                    }
+                    
+                    if (report.estimated_cost) {
+                        html += `<div class="recommendation-card">
+                            <h4>💰 Estimated Cost</h4>
+                            <p><strong>Price Range:</strong> $${report.estimated_cost.min} - $${report.estimated_cost.max}</p>
+                        </div>`;
+                    }
+                } else {
+                    html = '<p>Compatibility report not available.</p>';
+                }
+                
+                contentEl.innerHTML = html;
+                resultsEl.style.display = 'block';
+                
+            } catch (error) {
+                contentEl.innerHTML = '<p style="color: #dc3545;">Error checking compatibility. Please try again.</p>';
+                resultsEl.style.display = 'block';
+            }
+            
+            loadingEl.classList.remove('show');
+        });
+
+        // Check API status on page load
+        checkApiStatus();
+        
+        // Check API status every 30 seconds
+        setInterval(checkApiStatus, 30000);
+    </script>
+</body>
+</html>
